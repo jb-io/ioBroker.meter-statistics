@@ -101,6 +101,7 @@ Name of the node with the sum of all meters, default `summary`.
 
 ### **WORK IN PROGRESS**
 * [TASK] Harmonize project structure, tooling and tests
+* [TASK] Require @iobroker/adapter-core ^2.6.8 (previously merged on GitHub by Dependabot)
 * [TASK] Require js-controller >= 6.0.11 and admin >= 7.6.20
 * [TASK] Test on Node.js 22.x, 24.x and 26.x, publish to npm via trusted publishing and update the Dependabot configuration
 
