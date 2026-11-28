@@ -98,8 +98,7 @@ Name of the node with the sum of all meters, default `summary`.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 0.2.0 (2026-11-28)
 * [TASK] Harmonize project structure, tooling and tests
 * [TASK] Require @iobroker/adapter-core ^2.6.8 (previously merged on GitHub by Dependabot)
 * [TASK] Require js-controller >= 6.0.11 and admin >= 7.6.20

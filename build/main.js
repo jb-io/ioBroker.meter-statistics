@@ -14,6 +14,10 @@ var __copyProps = (to, from, except, desc) => {
   return to;
 };
 var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
@@ -21,16 +25,19 @@ var utils = __toESM(require("@iobroker/adapter-core"));
 var import_calculator = __toESM(require("./calculator"));
 var import_round = __toESM(require("./round"));
 class MeterStatistics extends utils.Adapter {
+  unloaded = false;
+  pendingPromises = [];
   constructor(options = {}) {
     super({
       ...options,
       name: "meter-statistics"
     });
-    this.unloaded = false;
-    this.pendingPromises = [];
     this.on("ready", this.onReady.bind(this));
     this.on("unload", this.onUnload.bind(this));
   }
+  /**
+   * Is called when databases are connected and adapter received configuration.
+   */
   async onReady() {
     await this.assertObjectsExist();
     const meterStates = await this.getMeterStates();
@@ -236,14 +243,16 @@ class MeterStatistics extends utils.Adapter {
     return promises;
   }
   end() {
-    if (this.unloaded)
-      return;
+    if (this.unloaded) return;
     Promise.allSettled(this.pendingPromises).finally(() => {
       if (this.stop) {
         this.stop();
       }
     });
   }
+  /**
+   * Is called when adapter shuts down - callback has to be called under any circumstances!
+   */
   onUnload(callback) {
     this.unloaded = true;
     try {

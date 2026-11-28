@@ -22,13 +22,17 @@ __export(period_exports, {
 });
 module.exports = __toCommonJS(period_exports);
 class Period {
+  static now;
+  perDayFactor;
+  extrapolatePerPeriodFactor;
+  elapsedInPeriodFactor;
   constructor(startOfPeriod = null) {
     const now = this.now;
     const periodStartDateTime = startOfPeriod || new Date(now.getFullYear(), 0, 0);
     const periodEndDateTime = this.incrementDatetimeByOneYear(periodStartDateTime);
     const periodStartTimestamp = periodStartDateTime.valueOf();
     const periodEndTimestamp = periodEndDateTime.valueOf();
-    const unitsPerDay = new Date("1900-01-02T00:00:00").valueOf() - new Date("1900-01-01T00:00:00").valueOf();
+    const unitsPerDay = (/* @__PURE__ */ new Date("1900-01-02T00:00:00")).valueOf() - (/* @__PURE__ */ new Date("1900-01-01T00:00:00")).valueOf();
     const unitsInPeriod = periodEndTimestamp - periodStartTimestamp;
     const elapsedUnitsInPeriod = now.valueOf() - periodStartTimestamp;
     this.perDayFactor = 1 / elapsedUnitsInPeriod * unitsPerDay;
@@ -37,7 +41,7 @@ class Period {
   }
   get now() {
     if (!Period.now) {
-      Period.now = new Date();
+      Period.now = /* @__PURE__ */ new Date();
     }
     return Period.now;
   }
@@ -56,6 +60,4 @@ class Period {
     return totalAmountInYear * this.elapsedInPeriodFactor;
   }
 }
-// Annotate the CommonJS export names for ESM import in node:
-0 && (module.exports = {});
 //# sourceMappingURL=period.js.map

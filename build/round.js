@@ -37,6 +37,4 @@ class Round {
   }
 }
 var round_default = new Round();
-// Annotate the CommonJS export names for ESM import in node:
-0 && (module.exports = {});
 //# sourceMappingURL=round.js.map
