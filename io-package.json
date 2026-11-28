@@ -118,6 +118,10 @@
       "calculate"
     ],
     "license": "GPL-3.0-or-later",
+    "licenseInformation": {
+      "type": "free",
+      "license": "GPL-3.0-or-later"
+    },
     "platform": "Javascript/Node.js",
     "main": "build/main.js",
     "icon": "meter-statistics.png",
@@ -143,7 +147,8 @@
       {
         "admin": ">=5.1.13"
       }
-    ]
+    ],
+    "tier": 3
   },
   "native": {
     "meterUnit": "kWh",

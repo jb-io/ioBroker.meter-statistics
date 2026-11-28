@@ -136,4 +136,4 @@ Please refer to the [`dev-server` documentation](https://github.com/ioBroker/dev
 
 ## License
 
-[Licensed under GPLv3](LICENSE) Copyright (c) 2023 jb-io
+[Licensed under GPLv3](LICENSE) Copyright (c) 2023-2026 jb-io
