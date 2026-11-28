@@ -21,7 +21,7 @@ the year, costs, paid advance payments, balance and a recommended advance paymen
 
 - One or more states with a numeric meter reading (e.g. from a smart meter adapter)
 - Node.js >= 22
-- js-controller >= 3.3.22, admin >= 5.1.13
+- js-controller >= 6.0.11, admin >= 7.6.20
 
 The adapter is a schedule adapter: it runs once a day at midnight (`0 0 * * *`), writes the
 results and stops.
@@ -101,6 +101,8 @@ Name of the node with the sum of all meters, default `summary`.
 
 ### **WORK IN PROGRESS**
 * [TASK] Harmonize project structure, tooling and tests
+* [TASK] Require js-controller >= 6.0.11 and admin >= 7.6.20
+* [TASK] Test on Node.js 22.x, 24.x and 26.x, publish to npm via trusted publishing and update the Dependabot configuration
 
 ### 0.1.1 (2023-03-29)
 * [FEATURE] Add device icons
