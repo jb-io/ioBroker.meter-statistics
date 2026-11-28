@@ -13,107 +13,95 @@
 
 ## meter-statistics adapter for ioBroker
 
-Calculate statistics from any smart meter
+Calculates consumption and cost statistics for the current year from any meter reading
+(electricity, gas, water, ...): consumption so far, average per day, predicted consumption for
+the year, costs, paid advance payments, balance and a recommended advance payment.
 
-## Developer manual
-This section is intended for the developer. It can be deleted later
+## Requirements
 
-### Getting started
+- One or more states with a numeric meter reading (e.g. from a smart meter adapter)
+- Node.js >= 22
+- js-controller >= 3.3.22, admin >= 5.1.13
 
-You are almost done, only a few steps left:
-1. Create a new repository on GitHub with the name `ioBroker.meter-statistics`
-1. Initialize the current folder as a new git repository:  
-    ```bash
-    git init -b master
-    git add .
-    git commit -m "Initial commit"
-    ```
-1. Link your local repository with the one on GitHub:  
-    ```bash
-    git remote add origin https://github.com/jb-io/ioBroker.meter-statistics
-    ```
+The adapter is a schedule adapter: it runs once a day at midnight (`0 0 * * *`), writes the
+results and stops.
 
-1. Push all files to the GitHub repo:  
-    ```bash
-    git push origin master
-    ```
-1. Add a new secret under https://github.com/jb-io/ioBroker.meter-statistics/settings/secrets. It must be named `AUTO_MERGE_TOKEN` and contain a personal access token with push access to the repository, e.g. yours. You can create a new token under https://github.com/settings/tokens.
+## Configuration
 
-1. Head over to [src/main.ts](src/main.ts) and start programming!
+### Units
 
-### Best Practices
-We've collected some [best practices](https://github.com/ioBroker/ioBroker.repositories#development-and-coding-best-practices) regarding ioBroker development and coding in general. If you're new to ioBroker or Node.js, you should
-check them out. If you're already experienced, you should also take a look at them - you might learn something new :)
+#### Unit of meter value
 
-### Scripts in `package.json`
-Several npm scripts are predefined for your convenience. You can run them using `npm run <scriptname>`
-| Script name | Description |
-|-------------|-------------|
-| `build` | Compile the TypeScript sources. |
-| `watch` | Compile the TypeScript sources and watch for changes. |
-| `test:ts` | Executes the tests you defined in `*.test.ts` files. |
-| `test:package` | Ensures your `package.json` and `io-package.json` are valid. |
-| `test:integration` | Tests the adapter startup with an actual instance of ioBroker. |
-| `test` | Performs a minimal test run on package files and your tests. |
-| `check` | Performs a type-check on your code (without compiling anything). |
-| `lint` | Runs `ESLint` to check your code for formatting errors and potential bugs. |
-| `translate` | Translates texts in your adapter to all required languages, see [`@iobroker/adapter-dev`](https://github.com/ioBroker/adapter-dev#manage-translations) for more details. |
-| `release` | Creates a new release, see [`@alcalzone/release-script`](https://github.com/AlCalzone/release-script#usage) for more details. |
+Unit of the meter readings, e.g. `kWh` (default) or `m³`.
 
-### Configuring the compilation
-The adapter template uses [esbuild](https://esbuild.github.io/) to compile TypeScript and/or React code. You can configure many compilation settings 
-either in `tsconfig.json` or by changing options for the build tasks. These options are described in detail in the
-[`@iobroker/adapter-dev` documentation](https://github.com/ioBroker/adapter-dev#compile-adapter-files).
+#### Unit of payment
 
-### Writing tests
-When done right, testing code is invaluable, because it gives you the 
-confidence to change your code while knowing exactly if and when 
-something breaks. A good read on the topic of test-driven development 
-is https://hackernoon.com/introduction-to-test-driven-development-tdd-61a13bc92d92. 
-Although writing tests before the code might seem strange at first, but it has very 
-clear upsides.
+Currency, e.g. `€` (default).
 
-The template provides you with basic tests for the adapter startup and package files.
-It is recommended that you add your own tests into the mix.
+### Payment
 
-### Publishing the adapter
-Using GitHub Actions, you can enable automatic releases on npm whenever you push a new git tag that matches the form 
-`v<major>.<minor>.<patch>`. We **strongly recommend** that you do. The necessary steps are described in `.github/workflows/test-and-release.yml`.
+#### Payment value
 
-Since you installed the release script, you can create a new
-release simply by calling:
-```bash
-npm run release
-```
-Additional command line options for the release script are explained in the
-[release-script documentation](https://github.com/AlCalzone/release-script#command-line).
+Amount of a single advance payment.
 
-To get your adapter released in ioBroker, please refer to the documentation 
-of [ioBroker.repositories](https://github.com/ioBroker/ioBroker.repositories#requirements-for-adapter-to-get-added-to-the-latest-repository).
+#### Payment count
 
-### Test the adapter manually with dev-server
-Since you set up `dev-server`, you can use it to run, test and debug your adapter.
+Number of advance payments per year, e.g. `12` for monthly payments.
 
-You may start `dev-server` by calling from your dev directory:
-```bash
-dev-server watch
-```
+#### Base price that is paid once
 
-The ioBroker.admin interface will then be available at http://localhost:8081/
+Base price per year. It is distributed to the meters in proportion to their consumption.
 
-Please refer to the [`dev-server` documentation](https://github.com/ioBroker/dev-server#command-line) for more details.
+#### Payment correction offset
 
-## Open Tasks
-* [TODO] Insert Translation
-* [TODO] Create README
-* [TODO] Respect start value date
-* [TODO] Automated update of startvalue on year change
+Amount that is added to the paid sum, e.g. a credit carried over from the last bill.
+
+### Meters
+
+#### Name of summary node
+
+Name of the node with the sum of all meters, default `summary`.
+
+#### Meter table
+
+| Column | Description |
+|---|---|
+| Object ID | State with the meter reading |
+| Meter alias | Name of the meter in the object tree |
+| Price per unit | Price per unit of the meter value |
+
+## States
+
+| State | Description |
+|---|---|
+| `configuration.<alias>.startValue` | Meter reading at the start of the period (writable). Set automatically to the current reading on the first run. |
+| `configuration.<alias>.readingDateTime` | Time of the start value reading (information only, not used in the calculation) |
+| `meters.<alias>.consumptionTotal` | Consumption since the start value |
+| `meters.<alias>.consumptionAverage` | Average consumption per day |
+| `meters.<alias>.consumptionPredictedTotal` | Predicted consumption for the whole year |
+| `meters.<alias>.costs` | Costs so far (consumption × price per unit + share of the base price) |
+| `meters.<alias>.paid` | Share of the advance payments paid so far |
+| `meters.<alias>.balance` | `paid - costs` |
+| `meters.<alias>.recommendedPayment` | Recommended advance payment per payment interval |
+| `meters.<summary>.*` | Sum of all meters (same states as above) |
+
+## Behaviour worth knowing
+
+- The period is the current calendar year. Paid advance payments and the base price are
+  counted pro rata for the elapsed part of the year.
+- Set `startValue` to the meter reading at the start of the billing year; on the first run it
+  is initialized with the current reading.
+- Base price and paid sum are split between the meters in proportion to their consumption.
 
 ## Changelog
 <!--
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+* [TASK] Harmonize project structure, tooling and tests
+
 ### 0.1.1 (2023-03-29)
 * [FEATURE] Add device icons
 
