@@ -6,7 +6,7 @@
  */
 
 import { expect } from 'chai';
-import Round from './round';
+import Round from '../src/round';
 
 describe('Round => precise', () => {
 

@@ -6,8 +6,10 @@
  */
 
 import {expect} from 'chai';
-import Calculator from './calculator';
-import Period from './period';
+import Calculator from '../src/calculator';
+import Period from '../src/period';
+import type { CalculatorConfig, MeterState } from '../src/lib/typedef';
+import { setNow } from './helpers/period';
 
 describe('calculator => calculateMeterInfos', () => {
     // initializing logic
@@ -114,3 +116,73 @@ describe('calculator => calculateMeterInfos', () => {
 });
 
 // ... more test suites => describe
+
+describe('calculator => distribution', () => {
+    afterEach(() => setNow(null));
+
+    /**
+     * @param alias meter alias
+     * @param consumption consumption since the start value
+     * @param pricePerUnit price per unit
+     * @returns the state of a meter
+     */
+    const meterState = (alias: string, consumption: number, pricePerUnit: number): MeterState => ({
+        meter: { alias, objectId: `meter.0.${alias}`, pricePerUnit },
+        startValue: 1000,
+        currentValue: 1000 + consumption,
+        consumption,
+        startValueDateTime: null,
+    });
+
+    /**
+     * @param config differing configuration values
+     * @returns a calculator at day 73 of a 365 day period (one fifth)
+     */
+    const calculator = (config: Partial<CalculatorConfig> = {}): Calculator => {
+        setNow(new Date(2025, 2, 14)); // 2024-12-31 + 73 days
+        return new Calculator({
+            paymentBasePrice: 0,
+            paymentCorrectionOffset: 0,
+            paymentCount: 12,
+            paymentValue: 100,
+            summaryName: 'total',
+            ...config,
+        });
+    };
+
+    it('shares base price and payments by consumption', () => {
+        const result = calculator({ paymentBasePrice: 100 }).calculateMeterInfos([
+            meterState('day', 300, 0.3),
+            meterState('night', 100, 0.2),
+        ]);
+
+        // One fifth of the year: base price 20, paid 1200 / 5 = 240, split 3:1
+        expect(result.day.costs).to.be.closeTo(300 * 0.3 + 15, 1e-9);
+        expect(result.night.costs).to.be.closeTo(100 * 0.2 + 5, 1e-9);
+        expect(result.day.paid).to.be.closeTo(180, 1e-9);
+        expect(result.night.paid).to.be.closeTo(60, 1e-9);
+        expect(result.total.costs).to.be.closeTo(result.day.costs + result.night.costs, 1e-9);
+        expect(result.total.paid).to.be.closeTo(240, 1e-9);
+        expect(result.total.balance).to.be.closeTo(240 - 130, 1e-9);
+    });
+
+    it('recommends the payment that covers the extrapolated costs', () => {
+        const result = calculator().calculateMeterInfos([meterState('main', 100, 0.3)]);
+
+        // costs 30 after one fifth of the year => 150 per year, 12 payments
+        expect(result.main.recommendedPayment).to.be.closeTo(12.5, 1e-9);
+    });
+
+    it('applies the correction offset to the payments', () => {
+        const result = calculator({ paymentCorrectionOffset: -40 }).calculateMeterInfos([meterState('main', 100, 0.3)]);
+
+        expect(result.main.paid).to.be.closeTo(240 - 40, 1e-9);
+    });
+
+    it('returns an empty summary without meters', () => {
+        const result = calculator().calculateMeterInfos([]);
+
+        expect(Object.keys(result)).to.deep.equal(['total']);
+        expect(Object.values(result.total).every(value => value === 0)).to.equal(true);
+    });
+});
